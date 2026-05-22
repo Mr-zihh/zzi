@@ -1,0 +1,94 @@
+<style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background-color: #000; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+    #game-title { color: white; font-family: sans-serif; font-size: 24px; margin-bottom: 10px; text-align: center; }
+    #game-container { width: 100vw; height: 90vh; position: relative; background: linear-gradient(180deg, #87CEEB 0%, #87CEEB 65%, #90EE90 65%, #228B22 100%); touch-action: none; overflow: hidden; }
+    #score-display, #timer-display { position: absolute; top: 20px; z-index: 20; background: rgba(255,255,255,0.92); border-radius: 12px; padding: 8px 16px; font-size: 18px; font-weight: 700; }
+    #score-display { left: 20px; }
+    #timer-display { right: 20px; color: #ff2a00; }
+    #game-over-screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.9); z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+    #game-over-screen.show { opacity: 1; pointer-events: auto; }
+    #game-canvas { width: 100%; height: 100%; display: block; }
+    #restart-btn { background: #ff2a00; color: white; border: none; padding: 15px 40px; font-size: 20px; border-radius: 30px; cursor: pointer; }
+</style>
+
+<h1 id="game-title">হৃদয় পিটানো কর্মসূচী</h1>
+<div id="game-container">
+    <div id="score-display">Score: <span id="score">0</span></div>
+    <div id="timer-display">Time: <span id="timer">15</span>s</div>
+    <div id="game-over-screen">
+        <h1 id="game-over-title" style="color:#ffbf00">Score: 0</h1>
+        <button id="restart-btn" onclick="resetGame()">Play Again</button>
+    </div>
+    <canvas id="game-canvas"></canvas>
+</div>
+
+<script>
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+    const container = document.getElementById('game-container');
+    const doge = { x: 0, y: 0, swinging: false, progress: 0 };
+    const victim = { x: 0, y: 0, reacting: false, progress: 0 };
+    
+    let score = 0, timeLeft = 15, gameActive = true;
+    let dogeImg = new Image(), victimImg = new Image();
+    
+    // ইমেজ লোড (নিশ্চিত করুন আপনার এই নামের ফাইলগুলো ফোল্ডারে আছে)
+    dogeImg.src = '/mnt/user-data/uploads/1779465510599_image.png';
+    victimImg.src = "victim.png";
+
+    function resize() {
+        canvas.width = container.clientWidth;
+        canvas.height = container.clientHeight;
+        doge.x = canvas.width * 0.35; doge.y = canvas.height * 0.65;
+        victim.x = canvas.width * 0.58; victim.y = canvas.height * 0.68;
+    }
+
+    function playSound() {
+        const audio = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audio.createOscillator();
+        osc.frequency.setValueAtTime(200, audio.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(50, audio.currentTime + 0.1);
+        osc.connect(audio.destination);
+        osc.start(); osc.stop(audio.currentTime + 0.1);
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        // Ground
+        ctx.fillStyle = '#1e7a1e';
+        ctx.fillRect(0, canvas.height * 0.72, canvas.width, canvas.height * 0.28);
+        
+        // Draw Doge
+        ctx.drawImage(dogeImg, doge.x - 70, doge.y - 80, 140, 175);
+        
+        // Draw Victim
+        ctx.beginPath();
+        ctx.arc(victim.x, victim.y - 38, 50, 0, Math.PI * 2);
+        ctx.fillStyle = "#ffcccc"; ctx.fill();
+        ctx.drawImage(victimImg, victim.x - 50, victim.y - 90, 100, 100);
+        
+        requestAnimationFrame(draw);
+    }
+
+    function whack() {
+        if (!gameActive) return;
+        doge.swinging = true;
+        score++;
+        document.getElementById('score').textContent = score;
+        playSound();
+    }
+
+    function resetGame() {
+        score = 0; timeLeft = 15; gameActive = true;
+        document.getElementById('score').textContent = score;
+        document.getElementById('game-over-screen').classList.remove('show');
+    }
+
+    window.addEventListener('resize', resize);
+    container.addEventListener('mousedown', whack);
+    container.addEventListener('touchstart', whack);
+    
+    resize();
+    draw();
+</script>
